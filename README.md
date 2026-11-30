@@ -116,3 +116,24 @@ ca 100 ms att få en DataFrame, mot ca 38-40 s om xlsx skulle läsas varje gång
 ### Öppna punkter från Bronze
 
 - testa snappy istället för zstd
+
+## Resultat: Silver-mappning, baslinje (webshop-källa)
+
+Syntetisk källa (Faker) med andra kolumnnamn, extra kolumner, nullvärden,
+dubbletter och blandade ID-typer. Facit följer av hur källan genereras.
+Tröskel för förslag: 85 (WRatio). Förslag tillämpas aldrig automatiskt.
+
+| Mått | Värde |
+|---|---|
+| Precision (rätt av de mappade/föreslagna) | 4/4 |
+| Recall (hittade av de 8 riktiga fälten) | 4/8 |
+| Exakta träffar / förslag / missade | 2 / 2 / 4 |
+| Extra kolumner korrekt flaggade | 3/3 |
+
+**Missar:** två poängmissar (`Prod. Name`, `Order No`) och två vokabulärmissar
+(`Kund-ID`, `Land`, svenska ord som strängjämförelse inte kan koppla till
+standardfälten). Vokabulärmissar kräver synonymer i registret.
+
+**Begränsning:** baslinjen är mätt på en källa med 8 kolumner. Tröskel och
+synonymer får inte justeras mot samma källa och sedan redovisas som förbättring.
+Utvärdering görs mot en andra profil baserad på verkliga exportformat.
