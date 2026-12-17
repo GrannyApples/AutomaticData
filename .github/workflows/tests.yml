@@ -9,8 +9,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10  #idealy id use SHA pinning rather than v10 or v7 on these, but cba
+      - uses: actions/checkout@v7  #idealy youd use SHA pinning rather than v10 or v7 on these, apparently astral cant use just v##
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
         with:
           enable-cache: true
       - run: uv sync --locked
