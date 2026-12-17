@@ -1,0 +1,17 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@7
+      - uses: astral-sh/setup-uv@10  #idealy id use SHA pinning rather than v10 or v7 on these, but cba
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest

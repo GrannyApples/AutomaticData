@@ -17,4 +17,11 @@ dev = [
     "faker>=40.44.0",
     "ipykernel>=7.4.0",
     "jupyter>=1.1.1",
+    "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["slow: kräver nätverk eller stor data, körs inte i CI"]
+addopts = "-m 'not slow' --strict-markers"
