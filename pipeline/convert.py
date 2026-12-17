@@ -1,7 +1,10 @@
 import io
 import pandas as pd
 import json
-from pipeline.bronze import BRONZE_DIR, get_raw
+from pathlib import Path
+
+
+
 def xlsx_to_dataframe(xlsx_bytes: bytes) -> dict[str, pd.DataFrame]:
     """Converts an xlsx file to a pandas dataframe"""
     return pd.read_excel(io.BytesIO(xlsx_bytes), sheet_name=None)
@@ -62,21 +65,12 @@ def xlsx_bytes_to_parquet(xlsx_bytes: bytes) -> tuple[bytes, dict]:
     }
     return parquet, metadata
 
-def get_parquet(name:str) -> bytes:
-    """returns parquet bytes for given name else converts if cache is missing"""
 
-    raw = get_raw(name)
-    source_hash = json.loads((BRONZE_DIR / f"{name}.meta.json").read_text())["sha256"]
-    parquet_path = BRONZE_DIR / f"{name}.parquet"
-    json_path = BRONZE_DIR / f"{name}.convert.json"
+CONVERTERS = {".xlsx": xlsx_bytes_to_parquet}
 
-    if parquet_path.exists() and json_path.exists():
-        if json.loads(json_path.read_text()).get("source_sha256") == source_hash:
-            return parquet_path.read_bytes()
+def convert_to_parquet(filename, raw):
+    suffix = Path(filename).suffix.lower()
+    if suffix not in CONVERTERS:
+        raise ValueError(f"Inget stöd för filformatet '{suffix}'. Stöd: {sorted(CONVERTERS)}")
+    return CONVERTERS[suffix](raw)
 
-
-    parquet, meta = xlsx_bytes_to_parquet(raw)
-    meta["source_sha256"] = source_hash
-    parquet_path.write_bytes(parquet)
-    json_path.write_text(json.dumps(meta, indent=2))
-    return parquet

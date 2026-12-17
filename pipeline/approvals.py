@@ -1,10 +1,12 @@
 import json
-from datetime import datetime, timezone
 from pathlib import Path
+from pathlib import Path
+from datetime import datetime, timezone
+from pipeline.paths import SCHEMA_DIR
 
 from pipeline.silver import load_schema, norm_name
 
-APPROVALS_PATH = Path(__file__).resolve().parent.parent / "schema" / "approvals.json"
+APPROVALS_PATH = SCHEMA_DIR / "approvals.json"
 
 
 def load_approvals(path: Path = APPROVALS_PATH) -> dict:

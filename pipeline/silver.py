@@ -1,10 +1,9 @@
 import re
-from pathlib import Path
-
+from pipeline.paths import SCHEMA_DIR
 import yaml
 from rapidfuzz import fuzz, process
 
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "registry.yaml"
+SCHEMA_PATH = SCHEMA_DIR / "registry.yaml"
 SUGGEST_THRESHOLD = 85
 
 def load_schema() -> dict:
@@ -73,3 +72,36 @@ def map_columns(columns, schema = None, threshold= SUGGEST_THRESHOLD, approvals 
         "missing": [f for f in schema if f not in mapped.values()],
         "from_memory": from_memory,
     }
+
+def apply_mapping(df, result: dict, approved: dict | None = None):
+    """
+    Döper om kolumner enligt mappningen. Bara exakta träffar och uttryckligen
+    godkända förslag tillämpas. Övriga kolumner behålls oförändrade.
+    approved: {källkolumn: standardfält}, måste vara kolumner som föreslagits.
+    """
+    approved = approved or {}
+    schema = load_schema()
+
+    not_suggested = set(approved) - set(result["suggested"])
+    if not_suggested:
+        raise ValueError(f"Kan bara godkänna föreslagna kolumner, inte: {sorted(not_suggested)}")
+
+    rename = dict(result["mapped"])
+    for col, target in approved.items():
+        if target not in schema:
+            raise ValueError(f"'{target}' finns inte i standardschemat")
+        if target in rename.values():
+            raise ValueError(f"'{target}' är redan mappat från en annan kolumn")
+        rename[col] = target
+
+    out = df.rename(columns=rename)
+    assert len(out) == len(df) and len(out.columns) == len(df.columns), "Data tappades"
+
+    report = {
+        "rows_in": len(df),
+        "rows_out": len(out),
+        "renamed": rename,
+        "pending_suggestions": [c for c in result["suggested"] if c not in approved],
+        "unmapped": result["flagged"],
+    }
+    return out, report

@@ -4,6 +4,7 @@ import zipfile
 from openpyxl import Workbook
 import random
 from datetime import datetime, timedelta
+from pipeline.sources import Source, zip_source
 
 COUNTRIES = ["Sweden", "Norway", "Denmark", "Finland"]
 
@@ -108,3 +109,7 @@ def pack_zip(inner_filename: str, content:bytes) -> bytes:
 
 def build_delivery(rows: list[dict], inner_filename: str) -> bytes:
     return pack_zip(inner_filename, to_xlsx_bytes(rows))
+
+def generated_source(name: str, rows, inner_filename: str = "export.xlsx") -> Source:
+    """En genererad leverans (xlsx i zip) som går samma väg som en riktig nedladdning."""
+    return zip_source(name, f"{name}_{inner_filename}", lambda: build_delivery(rows, f"{name}_{inner_filename}"))

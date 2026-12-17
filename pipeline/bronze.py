@@ -1,83 +1,84 @@
-from sys import meta_path
-
-import requests
-import zipfile
-import io
 import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
-BRONZE_DIR = Path(__file__).resolve().parent.parent / "data" / "bronze"
+from pipeline.convert import convert_to_parquet
+from pipeline.paths import DATA_DIR
+from pipeline.sources import Source
 
-# initial test, sourced from test data i placed inside the exam doc
-# sources in the future will most likely be taken from AI,
-# so i dont have to scoure way to much documentation
-
-SOURCES = {
-    "online_retail_ii": {
-        "url": "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip",
-        "format": "zip",
-        "inner_filename": "online_retail_II.xlsx",
-    },
-}
+BRONZE_DIR = DATA_DIR / "bronze"
 
 
-def fetch_from_api(url: str, timeout: int = 15) -> requests.Response:
-    response = requests.get(url, timeout=timeout)
-    response.raise_for_status()
-    return response
+def sha256_hex(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
 
 
-def fetch_source(name: str, timeout: int = 15) -> requests.Response:
-    if name not in SOURCES:
-        raise ValueError(f"Okänd källa: '{name}'. Tillgängliga: {list(SOURCES)}")
-    url = SOURCES[name]["url"]
-    return fetch_from_api(url, timeout=timeout)
+class BronzeStore:
+    """Sparar originalbytes orörda med hash, och härledd Parquet bredvid. Roten injiceras."""
 
-def extract_from_zip(zip_bytes: bytes, inner_filename: str) -> bytes:
-    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
-        if inner_filename not in zf.namelist():
-            raise ValueError(
-                f"'{inner_filename}' finns inte i arkivet. Innehåll: {zf.namelist()}"
-            )
-        return zf.read(inner_filename)
+    def __init__(self, root: Path = BRONZE_DIR):
+        self.root = root
 
-def fetch_and_extract(name: str) -> bytes:
-    """Hämtar en namngiven källa och packar ut filen ur zip-arkivet."""
-    response = fetch_source(name)
-    return extract_from_zip(response.content, SOURCES[name]["inner_filename"])
+    def _path(self, name: str, suffix: str) -> Path:
+        return self.root / f"{name}{suffix}"
 
-def save_bronze (name: str, raw_bytes: bytes)-> dict:
-    """saves originalbytes in bronze layer plus metadata with SHA256"""
-    BRONZE_DIR.mkdir(parents=True, exist_ok=True)
-    filenam= SOURCES[name]["inner_filename"]
-    (BRONZE_DIR / filenam).write_bytes(raw_bytes)
+    def has(self, name: str) -> bool:
+        return self._path(name, ".meta.json").exists()
 
-    meta = {
-        "source": name,
-        "filename": filenam,
-        "sha256": hashlib.sha256(raw_bytes).hexdigest(),
-        "size_bytes": len(raw_bytes),
-        "ingested_at": datetime.now(timezone.utc).isoformat(),
-    }
-    (BRONZE_DIR / f"{name}.meta.json").write_text(json.dumps(meta, indent=2))
-    return meta
+    def meta(self, name: str) -> dict:
+        return json.loads(self._path(name, ".meta.json").read_text(encoding="utf-8"))
 
+    def save(self, source: Source, raw: bytes) -> dict:
+        self.root.mkdir(parents=True, exist_ok=True)
+        stored_name = f"{source.name}__{source.filename}"
+        (self.root / stored_name).write_bytes(raw)
+        meta = {
+            "source": source.name,
+            "filename": stored_name,
+            "original_filename": source.filename,
+            "sha256": sha256_hex(raw),
+            "size_bytes": len(raw),
+            "ingested_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._path(source.name, ".meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        return meta
 
-def get_raw(name: str) -> bytes:
-    """reads from bronze if exists, otherwise fetch"""
-
-    path = BRONZE_DIR / SOURCES[name]["inner_filename"]
-    meta_path = BRONZE_DIR / f"{name}.meta.json"
-
-    if path.exists() and meta_path.exists():
-        raw = path.read_bytes()
-        expected = json.loads(meta_path.read_text())["sha256"]
-        if hashlib.sha256(raw).hexdigest() != expected:
-            raise ValueError(f"Hash not correct for {path.name}")
+    def load(self, name: str) -> bytes:
+        meta = self.meta(name)
+        raw = (self.root / meta["filename"]).read_bytes()
+        if sha256_hex(raw) != meta["sha256"]:
+            raise ValueError(f"Hash stämmer inte för {meta['filename']}, filen har ändrats")
         return raw
 
-    raw = fetch_and_extract(name)
-    save_bronze(name, raw)
-    return raw
+    def parquet(self, source: Source, convert: Callable = convert_to_parquet) -> bytes:
+        """Parquet-cache kopplad till originalets hash. Konverterar bara om cachen saknas eller är gammal."""
+        raw = self.load(source.name)  # hash-verifierad
+        sha = self.meta(source.name)["sha256"]
+        parquet_path = self._path(source.name, ".parquet")
+        info_path = self._path(source.name, ".convert.json")
+
+        if parquet_path.exists() and info_path.exists():
+            if json.loads(info_path.read_text(encoding="utf-8")).get("source_sha256") == sha:
+                return parquet_path.read_bytes()
+
+        parquet, info = convert(source.filename, raw)
+        info["source_sha256"] = sha
+        parquet_path.write_bytes(parquet)
+        info_path.write_text(json.dumps(info, indent=2), encoding="utf-8")
+        return parquet
+
+
+def ingest(source: Source, store: BronzeStore, refresh: bool = False) -> dict:
+    """Bronze-ingången för alla källor: hämta om originalet saknas, annars återanvänd och verifiera."""
+    if refresh or not store.has(source.name):
+        return store.save(source, source.fetch())
+    store.load(source.name)  # kastar fel om filen har ändrats
+    return store.meta(source.name)
+
+
+def build_bronze(source: Source, store: BronzeStore, convert: Callable = convert_to_parquet):
+    """Hela Bronze-steget: skaffa originalet, verifiera, konvertera. Returnerar (parquet-bytes, metadata)."""
+    meta = ingest(source, store)
+    return store.parquet(source, convert), meta

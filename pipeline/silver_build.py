@@ -1,0 +1,49 @@
+import io
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from pipeline.bronze import BronzeStore, build_bronze
+from pipeline.convert import dataframe_to_parquet_bytes
+from pipeline.paths import DATA_DIR
+from pipeline.silver import apply_mapping, map_columns
+from pipeline.sources import Source
+
+SILVER_DIR = DATA_DIR / "silver"
+
+
+def to_silver(df, source_name, source_sha256, approvals=None):
+    """
+    Ren kärna utan diskåtkomst: Bronze-tabell in, Silver-tabell och rapport ut.
+    Exakta träffar (och tidigare godkända beslut) döps om. Förslag och okända
+    kolumner behålls oförändrade. _bronze_row pekar tillbaka på raden i Bronze.
+    """
+    result = map_columns(list(df.columns), approvals=approvals)
+    silver, apply_report = apply_mapping(df, result)
+    silver.insert(0, "_bronze_row", range(len(silver)))
+
+    report = {
+        **apply_report,
+        "source": source_name,
+        "source_sha256": source_sha256,
+        "built_at": datetime.now(timezone.utc).isoformat(),
+        "missing": result["missing"],
+        "from_memory": result["from_memory"],
+    }
+    return silver, report
+
+
+def build_silver(source: Source, store: BronzeStore, out_dir: Path = SILVER_DIR, approvals=None) -> dict:
+    """Bronze -> Silver för en källa. approvals=None betyder inget minne (anroparen skickar load_approvals())."""
+    parquet, bronze_meta = build_bronze(source, store)
+    df = pd.read_parquet(io.BytesIO(parquet))
+    silver, report = to_silver(df, source.name, bronze_meta["sha256"], approvals=approvals)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{source.name}.parquet").write_bytes(dataframe_to_parquet_bytes(silver))
+    (out_dir / f"{source.name}.silver.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return report
