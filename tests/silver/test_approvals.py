@@ -1,7 +1,7 @@
 import pytest
 
-from pipeline.approvals import approve, load_approvals, reject
-from pipeline.silver import map_columns
+from pipeline.silver.approvals import approve, load_approvals, reject
+from pipeline.silver.mapping import map_columns
 
 
 def test_approved_suggestion_is_mapped_next_time(tmp_path):

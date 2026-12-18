@@ -1,4 +1,4 @@
-from pipeline.silver import map_columns
+from pipeline.silver.mapping import map_columns
 
 RETAIL_EXPECTED = {
     "Invoice": "invoice_id", "StockCode": "product_code",

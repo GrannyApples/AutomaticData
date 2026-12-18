@@ -1,7 +1,7 @@
 import pytest
 
-from pipeline import sources
-from pipeline.sources import download, zip_source
+from pipeline.bronze import sources
+from pipeline.bronze.sources import download, zip_source
 from testdata.generate import pack_zip
 
 

@@ -3,8 +3,8 @@ import io
 import pandas as pd
 import pytest
 
-from pipeline.convert import convert_to_parquet, xlsx_bytes_to_parquet
-from pipeline.sources import extract_from_zip
+from pipeline.bronze.convert import convert_to_parquet, xlsx_bytes_to_parquet
+from pipeline.bronze.sources import extract_from_zip
 from testdata.generate import build_delivery
 
 

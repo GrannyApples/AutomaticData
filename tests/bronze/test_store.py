@@ -2,8 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from pipeline.bronze import BronzeStore, build_bronze, ingest, sha256_hex
-from pipeline.convert import convert_to_parquet
+from pipeline.bronze.build import BronzeStore, build_bronze, ingest
+from pipeline.bronze.convert import convert_to_parquet
+from pipeline.bronze.store import sha256_hex
 from testdata.generate import generated_source
 
 
