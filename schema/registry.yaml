@@ -1,17 +1,27 @@
 fields:
   invoice_id:
+    type: id
     synonyms: [invoice, invoiceno, invoicenumber, orderid]
   product_code:
+    type: id
     synonyms: [stockcode, sku, productcode, article, itemcode]
   product_name:
+    type: text
     synonyms: [description, productname, itemname, title]
   quantity:
+    type: int
+    positive: true
     synonyms: [qty, units]
   order_timestamp:
+    type: timestamp
     synonyms: [invoicedate, orderdate, date, timestamp]
   unit_price:
+    type: float
+    positive: true
     synonyms: [price, unitprice]
   customer_id:
+    type: id
     synonyms: [customerid, custid]
   country:
+    type: text
     synonyms: [countrycode]
