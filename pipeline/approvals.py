@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-from pathlib import Path
 from datetime import datetime, timezone
 from pipeline.paths import SCHEMA_DIR
 
