@@ -33,3 +33,45 @@ def test_rejected_pair_is_not_suggested_again(tmp_path):
 def test_unknown_target_is_refused(tmp_path):
     with pytest.raises(ValueError):
         approve("x", "nonsense", source="webshop", path=tmp_path / "approvals.json")
+
+
+def test_a_new_approval_does_not_overwrite_an_earlier_one(tmp_path):
+    path = tmp_path / "approvals.json"
+    approve("Amount", "unit_price", source="company_a", path=path)
+    approve("Amount", "quantity", source="company_b", path=path)
+
+    stored = load_approvals(path)
+    assert stored["unit_price"]["aliases"]["amount"]["approved"] is True
+    assert stored["quantity"]["aliases"]["amount"]["approved"] is True      # båda beslut finns kvar
+
+    result = map_columns(["Amount"], approvals=stored)
+    assert result["mapped"] == {}                                           # gissar inte
+    assert result["ambiguous"] == {"Amount": ["quantity", "unit_price"]}
+    assert result["flagged"] == ["Amount"]
+
+
+def test_same_alias_from_two_sources_keeps_both_sources(tmp_path):
+    path = tmp_path / "approvals.json"
+    approve("price_sek", "unit_price", source="company_a", path=path)
+    approve("Price SEK", "unit_price", source="company_b", path=path)
+
+    aliases = load_approvals(path)["unit_price"]["aliases"]
+    assert list(aliases) == ["pricesek"]                                    # ett alias, inte två
+    assert aliases["pricesek"]["sources"] == ["company_a", "company_b"]
+
+
+def test_rejection_can_be_reversed_and_does_not_touch_other_fields(tmp_path):
+    path = tmp_path / "approvals.json"
+    approve("price_sek", "unit_price", source="company_a", path=path)
+    reject("price_sek", "quantity", source="company_a", path=path)
+    stored = load_approvals(path)
+    assert stored["unit_price"]["aliases"]["pricesek"]["approved"] is True
+    assert stored["quantity"]["aliases"]["pricesek"]["approved"] is False
+
+    approve("price_sek", "quantity", source="company_b", path=path)         # ångrar avvisningen
+    assert load_approvals(path)["quantity"]["aliases"]["pricesek"]["approved"] is True
+
+
+def test_name_without_letters_or_digits_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        approve("---", "unit_price", path=tmp_path / "approvals.json")
