@@ -30,6 +30,7 @@ def to_silver(df, source_name, source_sha256, approvals=None):
         "source_sha256": source_sha256,
         "built_at": datetime.now(timezone.utc).isoformat(),
         "missing": result["missing"],
+        "ambiguous": result["ambiguous"],
         "from_memory": result["from_memory"],
     }
     return silver, report

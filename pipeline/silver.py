@@ -1,4 +1,6 @@
 import re
+from http.cookiejar import unmatched
+
 from pipeline.paths import SCHEMA_DIR
 import yaml
 from rapidfuzz import fuzz, process
@@ -15,6 +17,23 @@ def norm_name(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
+def _approved_aliases(approvals: dict) -> list[tuple[str, str]]:
+    """(normaliserat namn, standardfält) för alla godkända alias."""
+    return [
+        (key, field)
+        for field, rec in approvals.items()
+        for key, alias in rec.get("aliases", {}).items()
+        if alias.get("approved") is True
+    ]
+#set rather than list to remove duplicates.
+def _rejected_pairs(approvals: dict) -> set[tuple[str, str]]:
+    return {
+        (key, field)
+        for field, rec in approvals.items()
+        for key, alias in rec.get("aliases", {}).items()
+        if alias.get("approved") is False
+    }
+
 #this entire function is heavily coded with help from AI because I do not have enough expertise in fuzzy search
 #or how to properly structure schema validation for flagging and sorting in a good way.
 def map_columns(columns, schema = None, threshold= SUGGEST_THRESHOLD, approvals = None):
@@ -22,23 +41,31 @@ def map_columns(columns, schema = None, threshold= SUGGEST_THRESHOLD, approvals 
     schema = schema or load_schema()
     approvals = approvals or {}
 
-    lookup = {}
+    candidates = {}
     for canonical, spec in schema.items():
         for key in [canonical, *spec.get("synonyms", [])]:
-            lookup[norm_name(key)] = canonical
+            candidates.setdefault(norm_name(key), set()).add(canonical)
 
-    approved_keys = set()
-    for key, rec in approvals.items():
-        if rec.get("approved") in schema:
-            lookup[key] = rec["approved"]
-            approved_keys.add(key)
+    approved = [(k,f) for k,f in _approved_aliases(approvals) if f in schema]
+    for key, field in approved:
+        candidates.setdefault(key, set()).add(field)
 
-    rejected = {(key, t) for key, rec in approvals.items() for t in rec.get("rejected", [])}
+    approved_keys = {key for key, _ in approved}
+    rejected = _rejected_pairs(approvals)
+
+    lookup = {k: next(iter(v)) for k, v in candidates.items() if len(v) ==1}
+    conflicts = {k: sorted(v) for k, v in candidates.items() if len(v) > 1}
 
 
-    mapped, remaining, from_memory = {}, [], []
+
+
+    mapped, remaining, ambiguous, from_memory = {}, [], {}, []
     for col in columns:
         key= norm_name(col)
+        if key in conflicts:
+            ambiguous[col] = conflicts[key]
+            continue
+
         target = lookup.get(key)
         if target is None or target in mapped.values():
             remaining.append(col)
@@ -48,7 +75,7 @@ def map_columns(columns, schema = None, threshold= SUGGEST_THRESHOLD, approvals 
                 from_memory.append(col)
 
     free = {k: v for k, v in lookup.items() if v not in mapped.values()}
-    suggested, flagged = {}, []
+    suggested, unmatched = {}, []
     for col in remaining:
         key = norm_name(col)
         pick = None
@@ -64,11 +91,14 @@ def map_columns(columns, schema = None, threshold= SUGGEST_THRESHOLD, approvals 
         if pick:
             suggested[col] = {"target": free[pick[0]], "matched_on": pick[0], "score": round(pick[1], 1)}
         else:
-            flagged.append(col)
+            unmatched.append(col)
+
+    flagged = [c for c in columns if c in unmatched or c in ambiguous]
     return {
         "mapped": mapped,
         "suggested": suggested,
         "flagged": flagged,
+        "ambiguous": ambiguous,
         "missing": [f for f in schema if f not in mapped.values()],
         "from_memory": from_memory,
     }
