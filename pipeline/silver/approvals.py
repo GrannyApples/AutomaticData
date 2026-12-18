@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from pipeline.paths import SCHEMA_DIR
 
-from pipeline.silver import load_schema, norm_name
+from pipeline.registry import load_schema, norm_name
 
 APPROVALS_PATH = SCHEMA_DIR / "approvals.json"
 

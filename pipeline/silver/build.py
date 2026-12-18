@@ -4,12 +4,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
-
-from pipeline.bronze import BronzeStore, build_bronze
-from pipeline.convert import dataframe_to_parquet_bytes
+from pipeline.bronze.build import BronzeStore, build_bronze
+from pipeline.bronze.convert import dataframe_to_parquet_bytes
 from pipeline.paths import DATA_DIR
-from pipeline.silver import apply_mapping, map_columns
-from pipeline.sources import Source
+from pipeline.silver.mapping import apply_mapping, map_columns
+from pipeline.bronze.sources import Source
 
 SILVER_DIR = DATA_DIR / "silver"
 

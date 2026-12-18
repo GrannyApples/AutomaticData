@@ -1,20 +1,10 @@
-import re
-from http.cookiejar import unmatched
 
-from pipeline.paths import SCHEMA_DIR
-import yaml
 from rapidfuzz import fuzz, process
 
-SCHEMA_PATH = SCHEMA_DIR / "registry.yaml"
+from pipeline.registry import load_schema, norm_name
+
 SUGGEST_THRESHOLD = 85
 
-def load_schema() -> dict:
-    return yaml.safe_load(SCHEMA_PATH.read_text(encoding="utf-8"))["fields"]
-
-
-def norm_name(name: str) -> str:
-    """'Customer ID' och 'customer_id' blir båda 'customerid'."""
-    return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
 def _approved_aliases(approvals: dict) -> list[tuple[str, str]]:

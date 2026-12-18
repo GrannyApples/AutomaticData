@@ -4,7 +4,7 @@ import zipfile
 from openpyxl import Workbook
 import random
 from datetime import datetime, timedelta
-from pipeline.sources import Source, zip_source
+from pipeline.bronze.sources import Source, zip_source
 
 COUNTRIES = ["Sweden", "Norway", "Denmark", "Finland"]
 
