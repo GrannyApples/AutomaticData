@@ -137,3 +137,13 @@ standardfälten). Vokabulärmissar kräver synonymer i registret.
 **Begränsning:** baslinjen är mätt på en källa med 8 kolumner. Tröskel och
 synonymer får inte justeras mot samma källa och sedan redovisas som förbättring.
 Utvärdering görs mot en andra profil baserad på verkliga exportformat.
+
+
+## Design decision,
+**DBT V2 vs DIM:** Jag bestämmde mig för att starta med SQL filer med DIM istället för
+tex DBT, DBT v2 har möjligheten att köra med en built-in DuckDB,
+men då jag är osäker på "proprietary" och "open source(dbt-oss)" så håller jag mig till DIM
+men har en relativt simpel väg att gå ifall jag vill byta över till dbt v2 senare.
+Samt att det passar bättre i ett examens project att visa ordentlig SQL kod istället för att köra Ibis t.ex...
+
+
