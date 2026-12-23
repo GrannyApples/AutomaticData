@@ -30,6 +30,10 @@ class BronzeStore:
     def meta(self, name: str) -> dict:
         return json.loads(self._path(name, ".meta.json").read_text(encoding="utf-8"))
 
+    def convert_info(self, name: str) -> dict:
+        """Konverteringens metadata (rader, kolumner, avgränsare, castade kolumner) för en källa."""
+        return json.loads(self._path(name, ".convert.json").read_text(encoding="utf-8"))
+
     def save(self, source: Source, raw: bytes) -> dict:
         self.root.mkdir(parents=True, exist_ok=True)
         stored_name = f"{source.name}__{source.filename}"
