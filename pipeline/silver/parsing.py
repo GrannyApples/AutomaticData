@@ -24,7 +24,8 @@ def parse_float(s: pd.Series) -> pd.Series:
 
 
 def parse_timestamp(s: pd.Series) -> pd.Series:
-    return pd.to_datetime(s, errors="coerce", format="mixed")
+    """ All sources get saved as a standardized UTC timestamp for streamlined timezone"""
+    return pd.to_datetime(s, errors="coerce", format="mixed", utc=True).dt.tz_localize(None)
 
 
 # Registret mappar typnamn i registry.yaml till parsers. Nya typer läggs till här.
