@@ -9,10 +9,16 @@ APPROVALS_PATH = SCHEMA_DIR / "approvals.json"
 
 
 def load_approvals(path: Path = APPROVALS_PATH) -> dict:
-    """Läser granskningsbesluten. Saknas filen är minnet tomt."""
+    """Läser granskningsbesluten. Saknas filen eller är den tom är minnet tomt."""
     if not path.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8").strip()
+    if not text:
+        return {}
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path.name} är inte giltig JSON ({e}). Rätta filen eller ta bort den.") from e
 
 
 def _save(approvals: dict, path: Path) -> None:

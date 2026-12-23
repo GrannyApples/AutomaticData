@@ -8,7 +8,7 @@ FORBIDDEN = {
     "bronze": ["pipeline.silver", "pipeline.gold"],
     "silver": ["pipeline.gold"],
 }
-SHARED = ["paths.py", "registry.py", "parquet.py"]
+SHARED = ["paths.py", "registry.py", "parquet.py", "sqlfiles.py"]
 LAYERS = ["pipeline.bronze", "pipeline.silver", "pipeline.gold"]
 
 
