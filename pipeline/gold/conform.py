@@ -12,8 +12,8 @@ class SilverSource:
 
 def conform_sources(sources: list[SilverSource], schema: dict) -> pd.DataFrame:
     """
-    Slår ihop alla källor till en tabell med standardfälten i registrets typer. Fält som en källa
-    saknar blir null. Typningen är samma som i Silver, så typerna definieras på ett ställe.
+    Merges multiple sources into a single dataframe. Missing fields as a source become null.
+     Type is the same as silver, so Types are defined in one place.
     """
     frames = []
     for key, src in enumerate(sources, start=1):

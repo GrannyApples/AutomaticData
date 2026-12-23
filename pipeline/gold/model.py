@@ -5,23 +5,24 @@ from pipeline.gold.conform import SilverSource, conform_sources
 from pipeline.registry import load_schema
 from pipeline.sqlfiles import read_sql
 
-# Körordning. Filnamnet i sql/gold/ är samma som tabellnamnet, och varje fil är en ren SELECT.
+# Run order.  Filename in sql/gold/ is the same as tablename, and every file is a pure SELECT.
 TABLES = ["dim_date", "dim_product", "dim_customer", "dim_country", "fact_order_line"]
 
-# Faktatabellens nyckel -> dimension, för rapporten över 'Unknown'-rader.
+# Fact tabells key -> dimension, for report above 'Unknown'-rows.
 UNKNOWN_KEYS = {"date_key": "dim_date", "product_key": "dim_product",
                 "customer_key": "dim_customer", "country_key": "dim_country"}
 
 
 def build_gold_tables(sources: list[SilverSource], schema: dict | None = None):
     """
-    Ren kärna: Silver-tabeller in, stjärnschema ut (dict av DataFrames) plus en rapport.
-    Ingen rad får försvinna och inga nycklar får sakna dimensionsrad, annars stoppas körningen.
+    Core: Silver tabel in, star schema out(dict in df) plus a report.
+    No rows are allowed to disappear and no keys are allowed to be missing dimensional rows,
+    Otherwise Run is stopped.
     """
     schema = schema or load_schema()
     sources = sorted(sources, key=lambda s: s.name)
     if len({s.name for s in sources}) != len(sources):
-        raise ValueError("Två källor har samma namn")
+        raise ValueError("Two sources have the same name")
 
     con = duckdb.connect()
     con.register("lines", conform_sources(sources, schema))
@@ -38,12 +39,12 @@ def build_gold_tables(sources: list[SilverSource], schema: dict | None = None):
     rows_in = sum(len(s.df) for s in sources)
     rows_out = len(tables["fact_order_line"])
     if rows_out != rows_in:
-        raise ValueError(f"Rader försvann i Gold: {rows_in} in, {rows_out} ut")
+        raise ValueError(f"Rows dissapeared in Gold: {rows_in} in, {rows_out} out")
 
     orphans = con.sql(read_sql("gold", "checks", "orphan_keys")).df()
     broken = orphans[orphans["orphans"] > 0]
     if not broken.empty:
-        raise ValueError(f"Faktarader saknar dimensionsrad: {broken.to_dict('records')}")
+        raise ValueError(f"Fact row missing dimensions: {broken.to_dict('records')}")
 
     fact = tables["fact_order_line"]
     report = {

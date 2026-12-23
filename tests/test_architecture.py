@@ -23,7 +23,7 @@ def imported_modules(path):
 
 def violations(files, forbidden):
     return [
-        f"{f.relative_to(PIPELINE)} importerar {module}"
+        f"{f.relative_to(PIPELINE)} imports {module}"
         for f in files
         for module in imported_modules(f)
         if any(module == p or module.startswith(p + ".") for p in forbidden)

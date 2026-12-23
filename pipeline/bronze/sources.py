@@ -13,9 +13,10 @@ def _identity(raw: bytes) -> bytes:
 @dataclass(frozen=True)
 class Source:
     """
-    En källa = ett namn, ett filnamn och två funktioner: hur man hämtar bytes
-    (nätverk, minne, disk) och hur de packas upp. Nya sorters källor läggs till
-    genom att skicka in andra funktioner, utan att ändra något befintligt.
+    One source, one name, one filename, and two functions.
+    (Network, memory and disk)
+    New sources sorted and added by sending in other functions,
+    without changing anything alreadyexisting
     """
 
     name: str
@@ -36,7 +37,7 @@ def download(url: str, timeout: int = 15) -> bytes:
 def extract_from_zip(zip_bytes: bytes, inner_filename: str) -> bytes:
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
         if inner_filename not in zf.namelist():
-            raise ValueError(f"'{inner_filename}' finns inte i arkivet. Innehåll: {zf.namelist()}")
+            raise ValueError(f"'{inner_filename}' cant find in archive. Contains: {zf.namelist()}")
         return zf.read(inner_filename)
 
 
@@ -55,6 +56,6 @@ URL_SOURCES = {
 
 def url_zip_source(name: str) -> Source:
     if name not in URL_SOURCES:
-        raise ValueError(f"Okänd källa: '{name}'. Tillgängliga: {list(URL_SOURCES)}")
+        raise ValueError(f"Unkown source: '{name}'. Available: {list(URL_SOURCES)}")
     cfg = URL_SOURCES[name]
     return zip_source(name, cfg["inner_filename"], lambda: download(cfg["url"]))

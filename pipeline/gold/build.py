@@ -12,7 +12,7 @@ GOLD_DIR = DATA_DIR / "gold"
 
 
 def build_gold(source_names: list[str], silver_dir: Path = SILVER_DIR, out_dir: Path = GOLD_DIR, schema=None) -> dict:
-    """Silver -> Gold för en uppsättning källor. Hela Gold byggs om varje gång (nycklarna är bara giltiga inom en bygge)."""
+    """Silver -> Gold for a list of sources. Entire gold is rebuilt every time. (keys are only valid for one build)."""
     sources = []
     for name in source_names:
         df = pd.read_parquet(silver_dir / f"{name}.parquet")

@@ -8,7 +8,7 @@ SUGGEST_THRESHOLD = 85
 
 
 def _approved_aliases(approvals: dict) -> list[tuple[str, str]]:
-    """(normaliserat namn, standardfält) för alla godkända alias."""
+    """normalized names, standardfields for all accepted aliases."""
     return [
         (key, field)
         for field, rec in approvals.items()
@@ -27,7 +27,8 @@ def _rejected_pairs(approvals: dict) -> set[tuple[str, str]]:
 #this entire function is heavily coded with help from AI because I do not have enough expertise in fuzzy search
 #or how to properly structure schema validation for flagging and sorting in a good way.
 def map_columns(columns, schema = None, threshold= SUGGEST_THRESHOLD, approvals = None):
-    """Mappar källkolumner mot standardfälten. Okända kolumner flaggas, de tas aldrig bort."""
+    """
+    Maps sourcecolumns against standardfields. Unknown columns are flagged, never removed."""
     schema = schema or load_schema()
     approvals = approvals or {}
 
@@ -104,18 +105,18 @@ def apply_mapping(df, result: dict, approved: dict | None = None):
 
     not_suggested = set(approved) - set(result["suggested"])
     if not_suggested:
-        raise ValueError(f"Kan bara godkänna föreslagna kolumner, inte: {sorted(not_suggested)}")
+        raise ValueError(f"Can only approve suggested columns, Not: {sorted(not_suggested)}")
 
     rename = dict(result["mapped"])
     for col, target in approved.items():
         if target not in schema:
-            raise ValueError(f"'{target}' finns inte i standardschemat")
+            raise ValueError(f"'{target}' does not exist in standardschema")
         if target in rename.values():
-            raise ValueError(f"'{target}' är redan mappat från en annan kolumn")
+            raise ValueError(f"'{target}' is already mapped from a different column")
         rename[col] = target
 
     out = df.rename(columns=rename)
-    assert len(out) == len(df) and len(out.columns) == len(df.columns), "Data tappades"
+    assert len(out) == len(df) and len(out.columns) == len(df.columns), "Data lost"
 
     report = {
         "rows_in": len(df),

@@ -3,8 +3,8 @@ import pandas as pd
 
 def quality_report(df: pd.DataFrame, schema: dict, ignore=("_bronze_row",)) -> dict:
     """
-    Mäter utan att ändra: nollvärden, dubblettrader och regelbrott per standardfält.
-    Rader tas aldrig bort här. Vad som är fel avgör nästa steg, inte Silver.
+    Measures without changing: nullvalues, duplicates and rulebreaks per the standardizedfields.
+    Rows is never removed here. Wrong assumptions are fixed in the next step, not silver.
     """
     columns = [c for c in df.columns if c not in ignore]
     fields = {}

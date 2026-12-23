@@ -12,41 +12,45 @@ from pipeline.silver.mapping import map_columns
 
 
 def score_mapping(columns: list[str], truth: dict, approvals=None) -> dict:
-    """
-    Kör matcharen på en källas kolumner och jämför med facit ({kolumn: fält eller None}).
-    precision: av det matcharen mappade eller föreslog, hur mycket var rätt.
-    recall: av standardfälten som finns i källan, hur många hittades.
+    """Runs the matcher on a source's columns and compares the results against the ground truth ({column: field or None}).
+    - Precision: Of the columns the matcher mapped or suggested, how many were correct.
+    - Recall: Of the standard fields present in the source, how many were identified.
     """
     if set(columns) != set(truth):
-        raise ValueError(f"Facit och kolumner stämmer inte: saknas i facit {sorted(set(columns) - set(truth))}, "
-                         f"saknas i källan {sorted(set(truth) - set(columns))}")
+        raise ValueError(
+            f"Ground truth and columns do not match: "
+            f"missing from ground truth {sorted(set(columns) - set(truth))}, "
+            f"missing from source {sorted(set(truth) - set(columns))}"
+        )
     result = map_columns(columns, approvals=approvals)
     exact = dict(result["mapped"])
     suggested = {c: s["target"] for c, s in result["suggested"].items()}
     applied = {**exact, **suggested}
     right = {c: t for c, t in applied.items() if truth[c] == t}
-    wrong = {c: {"fick": t, "facit": truth[c]} for c, t in applied.items() if truth[c] != t}
+    wrong = {c: {"recieved": t, "expected": truth[c]} for c, t in applied.items() if truth[c] != t}
     true_fields = {f for f in truth.values() if f}
     found = set(right.values())
     extras = [c for c, f in truth.items() if f is None]
     return {
-        "kolumner": len(columns),
-        "standardfält_i_källan": len(true_fields),
-        "exakta": len(exact),
-        "förslag": len(suggested),
+        "columns": len(columns),
+        "standard_fields_in_source": len(true_fields),
+        "exact": len(exact),
+        "suggested": len(suggested),
         "precision": round(len(right) / len(applied), 3) if applied else None,
         "recall": round(len(found) / len(true_fields), 3),
-        "extra_flaggade": f"{sum(c in result['flagged'] for c in extras)}/{len(extras)}",
-        "fel": wrong,
-        "missade_fält": sorted(true_fields - found),
+        "extras_flagged": f"{sum(c in result['flagged'] for c in extras)}/{len(extras)}",
+        "incorrect": wrong,
+        "missed_fields": sorted(true_fields - found),
         "ambiguous": result["ambiguous"],
     }
 
 
 def run_chain(source: Source, truth: dict, work_dir: Path) -> dict:
     """
-    Kör en källa genom Bronze och Silver med alla rätta godkännanden (en perfekt granskare).
-    Mäter datatapp, filstorlekar och tid.
+    Runs a source through Bronze and Silver with all correct approvals
+    (a perfect reviewer).
+
+    Measures data loss, file sizes, and execution time.
     """
     store = BronzeStore(work_dir / "bronze")
     t0 = time.perf_counter()
@@ -66,13 +70,13 @@ def run_chain(source: Source, truth: dict, work_dir: Path) -> dict:
     silver = pd.read_parquet(work_dir / "silver" / f"{source.name}.parquet")
 
     return {
-        "rader_in": info["rows_in"],
-        "rader_ut_silver": len(silver),
-        "kolumner_in": len(info["columns"]),
-        "kolumner_ut_silver": silver.shape[1] - 1,                  # minus _bronze_row
+        "rows_in": info["rows_in"],
+        "rows_out_silver": len(silver),
+        "columns_in": len(info["columns"]),
+        "columns_out_silver": silver.shape[1] - 1,  # Excluding _bronze_row
         "parse_failures": sum(t["parse_failures"] for t in report["types"].values()),
         "original_bytes": len(raw),
         "parquet_bytes": len(parquet),
-        "sek_bronze": round(t_bronze, 2),
-        "sek_silver": round(t_silver, 2),
+        "seconds_bronze": round(t_bronze, 2),
+        "seconds_silver": round(t_silver, 2),
     }

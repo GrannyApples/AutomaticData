@@ -11,5 +11,6 @@ def load_schema() -> dict:
 
 
 def norm_name(name: str) -> str:
-    """'Customer ID' och 'customer_id' blir båda 'customerid'."""
+    """Example:
+    'Customer ID' and 'customer_id' becomes 'customerid'."""
     return re.sub(r"[^a-z0-9]", "", name.lower())

@@ -9,7 +9,7 @@ APPROVALS_PATH = SCHEMA_DIR / "approvals.json"
 
 
 def load_approvals(path: Path = APPROVALS_PATH) -> dict:
-    """Läser granskningsbesluten. Saknas filen eller är den tom är minnet tomt."""
+    """Read approvals. If file is missing or is empty = memory empty"""
     if not path.exists():
         return {}
     text = path.read_text(encoding="utf-8").strip()
@@ -18,7 +18,7 @@ def load_approvals(path: Path = APPROVALS_PATH) -> dict:
     try:
         return json.loads(text)
     except json.JSONDecodeError as e:
-        raise ValueError(f"{path.name} är inte giltig JSON ({e}). Rätta filen eller ta bort den.") from e
+        raise ValueError(f"{path.name} not allowed JSON ({e}). Correct the file or remove it") from e
 
 
 def _save(approvals: dict, path: Path) -> None:
@@ -30,10 +30,10 @@ def _save(approvals: dict, path: Path) -> None:
 
 def _decide(column: str, target: str, source, path: Path, approved: bool) -> None:
     if target not in load_schema():
-        raise ValueError(f"'{target}' finns inte i standardschemat")
+        raise ValueError(f"'{target}' does not exist in standardschema")
     key = norm_name(column)
     if not key:
-        raise ValueError(f"'{target}' kolumnamnet innehåler inga bokstäver eller siffror")
+        raise ValueError(f"'{target}' collumname contains no letters or numbers")
 
     approvals = load_approvals(path)
 
@@ -49,10 +49,10 @@ def _decide(column: str, target: str, source, path: Path, approved: bool) -> Non
 
 
 def approve(column: str, target: str, source: str | None = None, path: Path = APPROVALS_PATH) -> None:
-    """Godkänner att kolumnnamnet betyder standardfältet. Mappas exakt nästa gång."""
+    """Approves a columname means the standardfield. Maps exactly the next time"""
     _decide(column, target, source, path, approved=True)
 
 
 def reject(column: str, target: str, source: str | None = None, path: Path = APPROVALS_PATH) -> None:
-    """Avvisar ett förslag. Samma par föreslås inte igen, andra fält kan fortfarande föreslås."""
+    """Rejects a proposal. Same pair is not recommended again, other fields can be recommended"""
     _decide(column, target, source, path, approved=False)

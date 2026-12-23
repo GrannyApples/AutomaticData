@@ -16,7 +16,7 @@ def sha256_hex(raw: bytes) -> str:
 
 
 class BronzeStore:
-    """Sparar originalbytes orörda med hash, och härledd Parquet bredvid. Roten injiceras."""
+    """Saves originalbytes untouched with hash, and writes Parquet next to it, Root injection"""
 
     def __init__(self, root: Path = BRONZE_DIR):
         self.root = root
@@ -31,7 +31,7 @@ class BronzeStore:
         return json.loads(self._path(name, ".meta.json").read_text(encoding="utf-8"))
 
     def convert_info(self, name: str) -> dict:
-        """Konverteringens metadata (rader, kolumner, avgränsare, castade kolumner) för en källa."""
+        """Converts Metadata as a source"""
         return json.loads(self._path(name, ".convert.json").read_text(encoding="utf-8"))
 
     def save(self, source: Source, raw: bytes) -> dict:
@@ -53,11 +53,11 @@ class BronzeStore:
         meta = self.meta(name)
         raw = (self.root / meta["filename"]).read_bytes()
         if sha256_hex(raw) != meta["sha256"]:
-            raise ValueError(f"Hash stämmer inte för {meta['filename']}, filen har ändrats")
+            raise ValueError(f"Inccorect hash for {meta['filename']}, file has changed")
         return raw
 
     def parquet(self, source: Source, convert: Callable = convert_to_parquet) -> bytes:
-        """Parquet-cache kopplad till originalets hash. Konverterar bara om cachen saknas eller är gammal."""
+        """Parquet-cache connection to original hash. Converts only if cach is missing or old"""
         raw = self.load(source.name)  # hash-verifierad
         sha = self.meta(source.name)["sha256"]
         parquet_path = self._path(source.name, ".parquet")

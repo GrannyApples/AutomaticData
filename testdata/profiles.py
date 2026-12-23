@@ -1,8 +1,11 @@
 """
-Hållna (held-out) källprofiler byggda på riktiga plattformars exportformat. Kolumnnamnen kommer från
-plattformarnas egen dokumentation, inte från oss, och facit (vad varje kolumn betyder) är skrivet
-här INNAN matcharen körs. Justera inte profilerna efter att ha sett resultatet.
+Held-out source profiles based on real platforms' export formats. Column names
+come from the platforms' own documentation, not from us, and the ground truth
+(what each column represents) is defined here BEFORE running the matcher.
+Do not adjust the profiles after seeing the results.
 """
+
+#This entire thing was mostly writen by AI to get up a testing platform that can test multiple things at once
 import random
 from datetime import datetime
 
@@ -13,7 +16,8 @@ def _pick(*values):
     return lambda rng: rng.choice(values)
 
 
-# ---------- Shopify: orderexport som CSV (rubriker enligt Shopifys hjälpcenter) ----------
+
+# ---------- Shopify: order export as CSV (headers according to Shopify's help center) ----------
 SHOPIFY_PROFILE = {
     "invoice_id": "Name",
     "product_code": "Lineitem SKU",
@@ -21,7 +25,7 @@ SHOPIFY_PROFILE = {
     "quantity": "Lineitem quantity",
     "order_timestamp": "Created at",
     "unit_price": "Lineitem price",
-    "customer_id": "Email",              # exporten har ingen kund-id, e-post är kundens identifierare
+    "customer_id": "Email",              # The export has no customer ID, so email is used as the customer identifier
     "country": "Shipping Country",
 }
 SHOPIFY_EXTRAS = {
@@ -67,11 +71,11 @@ def shopify_source(n_lines=1500, customers=None, products=None, start=datetime(2
                            lines_per_order=(1, 4))
     out, truth = make_source(rows, SHOPIFY_PROFILE, SHOPIFY_EXTRAS, seed=seed, prefixed_id_every=0,
                              transforms=SHOPIFY_TRANSFORMS)
-    truth["Billing Country"] = "country"          # lika rimlig som Shipping Country, båda räknas som rätt
+    truth["Billing Country"] = "country"          # Equally valid as Shipping Country; both count as correct
     return out, truth
 
 
-# ---------- Square: Orders API som JSON (nästlade ordrar med line_items) ----------
+# ---------- Square: Orders API as JSON (nested orders with line_items) ----------
 SQUARE_TRUTH = {
     "id": "invoice_id",
     "location_id": None,
@@ -86,15 +90,15 @@ SQUARE_TRUTH = {
     "line_items.quantity": "quantity",
     "line_items.name": "product_name",
     "line_items.variation_name": None,
-    "line_items.base_price_money.amount": "unit_price",     # obs: i minsta valutaenhet (cent)
+    "line_items.base_price_money.amount": "unit_price",     # Note: in the smallest currency unit (cents)
     "line_items.base_price_money.currency": None,
-    "line_items.gross_sales_money.amount": None,            # rad-summa, inte styckpris
+    "line_items.gross_sales_money.amount": None,             # Line total, not unit price
     "line_items.gross_sales_money.currency": None,
 }
 
 
 def build_square_orders(rows, seed=5):
-    """Grupperar rena orderrader till nästlade ordrar i Square Orders API:s form."""
+    """Groups clean order lines into nested orders in the Square Orders API format."""
     rng = random.Random(seed)
     by_order = {}
     for row in rows:
@@ -112,7 +116,7 @@ def build_square_orders(rows, seed=5):
             "line_items": [{
                 "uid": f"{invoice_id}-{i}",
                 "catalog_object_id": line["product_code"],
-                "quantity": str(line["quantity"]),             # Square skickar antal som text
+                "quantity": str(line["quantity"]),             # Square sends quantities as strings
                 "name": line["product_name"],
                 "variation_name": "Regular",
                 "base_price_money": {"amount": round(line["unit_price"] * 100), "currency": "USD"},

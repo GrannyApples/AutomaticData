@@ -28,7 +28,7 @@ def find_mixed_type_columns(df: pd.DataFrame) -> dict[str, dict[str, int]]:
 
 
 def stringify_columns(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
-    """Castar angivna kolumner till str. håller "nan" som null ."""
+    """Throws collumns to string, keeps nan as null."""
     out = df.copy()
     for col in columns:
         out[col] = out[col].where(out[col].isna(), out[col].astype(str))
@@ -61,7 +61,7 @@ def xlsx_bytes_to_parquet_depricated(xlsx_bytes: bytes) -> tuple[bytes, dict]:
 
 
 def _finish(df: pd.DataFrame, rows_in: int, extra: dict):
-    """Gemensamt slutsteg för alla format: blandade typer till text, skriv Parquet, samla metadata."""
+    """Collective end process for all files: mixed types to text, write to Parquet, collect metadata."""
     mixed = find_mixed_type_columns(df)
     df = stringify_columns(df, list(mixed))
     parquet = dataframe_to_parquet_bytes(df)
@@ -81,7 +81,7 @@ def xlsx_bytes_to_parquet(xlsx_bytes: bytes):
     frames = list(sheets.values())
     columns = list(frames[0].columns)
     if any(list(f.columns) != columns for f in frames):
-        raise ValueError("Bladen har olika kolumner, kan inte slås ihop")
+        raise ValueError("Different colums, cant merge")
     df = pd.concat(frames, ignore_index=True)
     return _finish(df, sum(len(f) for f in frames), {"sheets": list(sheets)})
 
@@ -105,7 +105,7 @@ def _flatten(obj: dict, prefix: str = "") -> dict:
     return out
 
 def _detect_delimiter(text: str) -> str:
-    """Den avgränsare som ger flest fält på rubrikraden (citattecken respekteras)."""
+    """Biggest denominator for the fields per labelrow, respects quotation marks"""
     header = text.splitlines()[0] if text else ""
     counts = {d: len(next(csv.reader([header], delimiter=d), [])) for d in ",;\t|"}
     best = max(counts, key=counts.get)
@@ -115,7 +115,7 @@ def csv_bytes_to_parquet(raw: bytes):
     text, encoding = _decode_text(raw)
     delimiter = _detect_delimiter(text)
     # Allt läses som text. Bronze bevarar originalet (inga bortklippta nollor i ID), Silver typar.
-    # Bara tomma fält blir null, så t.ex. landskoden 'NA' (Namibia) inte tolkas som saknat värde.
+    # Bara tomma fält blir null, så tex landskoden 'NA' (Namibia) inte tolkas som saknat värde.
     df = pd.read_csv(io.StringIO(text), sep=delimiter, dtype=str, keep_default_na=False, na_values=[""])
     rows_in = sum(1 for row in csv.reader(io.StringIO(text), delimiter=delimiter) if row) - 1
     if len(df) != rows_in:
@@ -132,13 +132,13 @@ def _records(data) -> list[dict]:
         if len(data) == 1 and isinstance(next(iter(data.values())), dict):
             return [next(iter(data.values()))]
         return [data]
-    raise ValueError("JSON: förväntade en lista med poster eller ett objekt")
+    raise ValueError("JSON: expected a list of posts or objects")
 
 def _is_object_list(value) -> bool:
     return isinstance(value, list) and bool(value) and all(isinstance(v, dict) for v in value)
 
 def _explode(records: list[dict]):
-    """En rad per post. Har posterna exakt en lista med objekt (t.ex. orderrader) blir det en rad per objekt."""
+    """One row per post, if a post has exakt one list with objects, there is one row per object"""
     keys = {k for r in records for k, v in r.items() if _is_object_list(v)}
     if len(keys) != 1:
         return [_flatten(r) for r in records], None
@@ -167,6 +167,6 @@ CONVERTERS = {".xlsx": xlsx_bytes_to_parquet, ".csv": csv_bytes_to_parquet, ".js
 def convert_to_parquet(filename: str, raw: bytes):
     suffix = Path(filename).suffix.lower()
     if suffix not in CONVERTERS:
-        raise ValueError(f"Inget stöd för filformatet '{suffix}'. Stöd: {sorted(CONVERTERS)}")
+        raise ValueError(f"Missing support for fileformat '{suffix}'. Supports: {sorted(CONVERTERS)}")
     return CONVERTERS[suffix](raw)
 

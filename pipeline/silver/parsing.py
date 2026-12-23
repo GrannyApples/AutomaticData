@@ -6,7 +6,7 @@ def parse_text(s: pd.Series) -> pd.Series:
 
 
 def parse_id(s: pd.Series) -> pd.Series:
-    """Identifierare är text. Heltal som lagrats som flyttal (13085.0) blir '13085'."""
+    """Identifier is text(str). Values(ints) that have been stored as floats. (13085.0) becomes '13085'."""
     out = s.astype("string").str.strip()
     if pd.api.types.is_float_dtype(s):
         whole = s.notna() & (s % 1 == 0)
@@ -40,9 +40,9 @@ PARSERS = {
 
 def apply_types(df: pd.DataFrame, schema: dict, max_examples: int = 20):
     """
-    Typar de kolumner som har ett standardfält med angiven typ. Värden som inte går att
-    tolka blir null i den typade kolumnen men raden finns kvar, och felen räknas och
-    listas. Originalvärdet ligger kvar i Bronze (samma radnummer som _bronze_row).
+    Applies Types to columns that have a standardizedfield with set type.
+    Values that can not be translated in Typed colum becomes null in the typed colum but row still exists,
+    incorrect values are counted and listed. Originalvalue stays in bronze, same rownr as bronze_row.
     """
     out = df.copy()
     report = {}

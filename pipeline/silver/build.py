@@ -19,9 +19,9 @@ SILVER_DIR = DATA_DIR / "silver"
 
 def to_silver(df, source_name, source_sha256, approvals=None, schema=None):
     """
-    Ren kärna utan diskåtkomst: Bronze-tabell in, Silver-tabell och rapport ut.
-    Exakta träffar (och tidigare godkända beslut) döps om. Förslag och okända
-    kolumner behålls oförändrade. _bronze_row pekar tillbaka på raden i Bronze.
+    Pure Core without disc access: bronze table in, silver table and report out.
+    Exakt hit and previous accepted choices renamed.
+    Suggestions and unknowed columns is kept, bronze_row points back to row in bronze
     """
     schema = schema or load_schema()
     result = map_columns(list(df.columns), schema=schema, approvals=approvals)
@@ -46,7 +46,7 @@ def to_silver(df, source_name, source_sha256, approvals=None, schema=None):
 def build_silver(
     source: Source, store: BronzeStore, out_dir: Path = SILVER_DIR, approvals=None, schema=None
 ) -> dict:
-    """Bronze -> Silver för en källa. approvals=None betyder inget minne (anroparen skickar load_approvals())."""
+    """Bronze -> Silver for a source. approvals=None means no memory (call sends to load_approvals())."""
     parquet, bronze_meta = build_bronze(source, store)
     df = pd.read_parquet(io.BytesIO(parquet))
     silver, report = to_silver(df, source.name, bronze_meta["sha256"], approvals=approvals, schema=schema)

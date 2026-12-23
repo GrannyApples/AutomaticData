@@ -11,7 +11,7 @@ from testdata.generate import (
 
 @pytest.fixture
 def make_webshop():
-    """Fabrik: bygger en stökig webshop-källa. Parametrar styr storlek och stök."""
+    """Factory: builds a messy webshop-source. Parameters dictated by size and mess"""
 
     def _make(n_orders=500, seed=42, **mess):
         products = [
