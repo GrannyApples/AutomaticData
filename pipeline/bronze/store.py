@@ -53,7 +53,7 @@ class BronzeStore:
         meta = self.meta(name)
         raw = (self.root / meta["filename"]).read_bytes()
         if sha256_hex(raw) != meta["sha256"]:
-            raise ValueError(f"Inccorect hash for {meta['filename']}, file has changed")
+            raise ValueError(f"Hash for {meta['filename']}, file has changed")
         return raw
 
     def parquet(self, source: Source, convert: Callable = convert_to_parquet) -> bytes:

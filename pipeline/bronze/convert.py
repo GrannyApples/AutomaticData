@@ -20,7 +20,7 @@ def find_mixed_type_columns(df: pd.DataFrame) -> dict[str, dict[str, int]]:
 
     """
     result = {}
-    for col in df.select_dtypes("object").columns:
+    for col in df.select_dtypes(include=["object", "str"]).columns:
         types = df[col].dropna().map(type).value_counts()
         if len(types) > 1:
             result[col] = {t.__name__: int(n) for t, n in types.items()}

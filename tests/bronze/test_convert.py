@@ -22,5 +22,5 @@ def test_messy_source_survives_conversion_without_loss(make_webshop):
 
 
 def test_unsupported_format_is_refused_clearly():
-    with pytest.raises(ValueError, match="stöd"):
+    with pytest.raises(ValueError, match="support"):
         convert_to_parquet("data.pdf", b"%PDF")
