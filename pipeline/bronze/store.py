@@ -6,13 +6,11 @@ from typing import Callable
 
 from pipeline.bronze.convert import convert_to_parquet
 from pipeline.paths import DATA_DIR
-from pipeline.bronze.sources import Source
+from pipeline.bronze.sources import Source, sha256_hex
 
 BRONZE_DIR = DATA_DIR / "bronze"
 
 
-def sha256_hex(raw: bytes) -> str:
-    return hashlib.sha256(raw).hexdigest()
 
 
 class BronzeStore:

@@ -1,13 +1,16 @@
 import io
+import re
+from pathlib import Path
 import zipfile
 from dataclasses import dataclass
 from typing import Callable
-
+import hashlib
 import requests
 
 
 def _identity(raw: bytes) -> bytes:
     return raw
+
 
 
 @dataclass(frozen=True)
@@ -26,6 +29,20 @@ class Source:
 
     def fetch(self) -> bytes:
         return self.unpack(self.fetch_raw())
+
+
+def sha256_hex(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def upload_source(filename: str, raw: bytes) -> Source:
+    """
+    Uploaded file as source. Name includes the file hash: same file gives the same hash,
+    changed file becomes a new source and never write ontop of the original file.
+    """
+    path = Path(filename)
+    stem = re.sub(r"[^a-z0-9]+", "_", path.stem.lower()).strip("_") or "upload"
+    return Source(f"{stem}_{sha256_hex(raw)[:8]}", f"{stem}{path.suffix.lower()}", lambda: raw)
 
 
 def download(url: str, timeout: int = 15) -> bytes:
