@@ -1,3 +1,5 @@
+settings:
+  suggest_threshold: 85
 fields:
   invoice_id:
     type: id

@@ -1,9 +1,8 @@
 
 from rapidfuzz import fuzz, process
 
-from pipeline.registry import load_schema, norm_name
+from pipeline.registry import load_schema, norm_name, load_settings
 
-SUGGEST_THRESHOLD = 85
 
 
 
@@ -26,10 +25,11 @@ def _rejected_pairs(approvals: dict) -> set[tuple[str, str]]:
 
 #this entire function is heavily coded with help from AI because I do not have enough expertise in fuzzy search
 #or how to properly structure schema validation for flagging and sorting in a good way.
-def map_columns(columns, schema = None, threshold= SUGGEST_THRESHOLD, approvals = None):
+def map_columns(columns, schema = None, threshold= None, approvals = None):
     """
     Maps sourcecolumns against standardfields. Unknown columns are flagged, never removed."""
     schema = schema or load_schema()
+    threshold = load_settings()["suggest_threshold"] if threshold is None else threshold
     approvals = approvals or {}
 
     candidates = {}

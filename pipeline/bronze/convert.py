@@ -13,11 +13,10 @@ def xlsx_to_dataframe(xlsx_bytes: bytes) -> dict[str, pd.DataFrame]:
 
 
 def find_mixed_type_columns(df: pd.DataFrame) -> dict[str, dict[str, int]]:
-    """Hittar object kolumner som blandar Python-typer,
+    """Finds object columns that mix Python-types,
      tex single letter prefixes or suffixes
     like Invoice is usually just int64, but sometimes
-    it has a C prefix(start letter) or A suffix(end letter)
-
+    it has a C prefix(start letter) or A suffix(end letter).
     """
     result = {}
     for col in df.select_dtypes(include=["object", "str"]).columns:
