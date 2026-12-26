@@ -94,14 +94,18 @@ def map_columns(columns, schema = None, threshold= None, approvals = None):
         "from_memory": from_memory,
     }
 
-def apply_mapping(df, result: dict, approved: dict | None = None):
+def apply_mapping(df, result: dict, approved: dict | None = None, schema: dict | None = None):
     """
-    Döper om kolumner enligt mappningen. Bara exakta träffar och uttryckligen
-    godkända förslag tillämpas. Övriga kolumner behålls oförändrade.
-    approved: {källkolumn: standardfält}, måste vara kolumner som föreslagits.
+    Rename columns according to mapping.
+
+    Only exact matches and explicitly approved suggestions are applied.
+    Unknown columns are preserved.
+
+    approved: {source_column: canonical_field}
     """
+
     approved = approved or {}
-    schema = load_schema()
+    schema = load_schema() if schema is None else schema
 
     not_suggested = set(approved) - set(result["suggested"])
     if not_suggested:

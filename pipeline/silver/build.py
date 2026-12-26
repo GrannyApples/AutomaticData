@@ -9,7 +9,8 @@ from pipeline.bronze.build import build_bronze
 from pipeline.bronze.store import BronzeStore
 from pipeline.parquet import dataframe_to_parquet_bytes
 from pipeline.paths import DATA_DIR
-from pipeline.silver.mapping import apply_mapping, map_columns, load_schema
+from pipeline.registry import load_schema
+from pipeline.silver.mapping import apply_mapping, map_columns
 from pipeline.silver.quality import quality_report
 from pipeline.bronze.sources import Source
 from pipeline.silver.parsing import apply_types
@@ -23,9 +24,10 @@ def to_silver(df, source_name, source_sha256, approvals=None, schema=None):
     Exakt hit and previous accepted choices renamed.
     Suggestions and unknowed columns is kept, bronze_row points back to row in bronze
     """
-    schema = schema or load_schema()
+    schema =  load_schema() if schema is None else schema
+    approvals = {} if approvals is None else approvals
     result = map_columns(list(df.columns), schema=schema, approvals=approvals)
-    renamed, apply_report = apply_mapping(df, result)
+    renamed, apply_report = apply_mapping(df, result, schema=schema)
     silver, type_report = apply_types(renamed, schema)
     silver.insert(0, "_bronze_row", range(len(silver)))
 

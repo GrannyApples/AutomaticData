@@ -8,6 +8,14 @@ SCHEMA_PATH = SCHEMA_DIR / "registry.yaml"
 def _read() -> dict:
     return yaml.safe_load(SCHEMA_PATH.read_text(encoding="utf-8"))
 
+def load_registry() -> dict:
+    """Load the complete registry configuration."""
+    if not SCHEMA_PATH.exists():
+        raise FileNotFoundError(f"Registry not found: {SCHEMA_PATH}")
+
+    return yaml.safe_load(
+        SCHEMA_PATH.read_text(encoding="utf-8")
+    ) or {}
 
 def load_schema() -> dict:
     return _read()["fields"]

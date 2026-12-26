@@ -67,7 +67,7 @@ def review_table(columns: list[str], result: dict, df: pd.DataFrame):
 
     return exact, pd.DataFrame(rows, columns=COLUMNS)
 
-def apply_review(table: pd.DataFrame, source_name: str, path= APPROVALS_PATH):
+def apply_review(table: pd.DataFrame, source_name: str, path= APPROVALS_PATH, schema = None):
     """Reviewed items are approved or rejected."""
     approved = rejected = 0
     for row in table.itertuples():
@@ -75,10 +75,10 @@ def apply_review(table: pd.DataFrame, source_name: str, path= APPROVALS_PATH):
             continue
         suggestion = row.suggestion if row.status == "suggested" else None
         if suggestion and row.decision != suggestion:
-            reject(row.column, suggestion, source=source_name, path=path)
+            reject(row.column, suggestion, source=source_name, path=path, schema=schema)
             rejected += 1
         if row.decision != REJECT:
-            approve(row.column, row.decision, source=source_name, path=path)
+            approve(row.column, row.decision, source=source_name, path=path, schema=schema)
             approved += 1
     return approved, rejected
 

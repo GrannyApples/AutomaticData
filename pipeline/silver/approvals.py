@@ -28,8 +28,10 @@ def _save(approvals: dict, path: Path) -> None:
     )
 
 
-def _decide(column: str, target: str, source, path: Path, approved: bool) -> None:
-    if target not in load_schema():
+def _decide(column: str, target: str, source, path: Path, approved: bool, schema: dict | None = None) -> None:
+    schema = load_schema() if schema is None else schema
+
+    if target not in schema:
         raise ValueError(f"'{target}' does not exist in standardschema")
     key = norm_name(column)
     if not key:
@@ -48,11 +50,11 @@ def _decide(column: str, target: str, source, path: Path, approved: bool) -> Non
     _save(approvals, path)
 
 
-def approve(column: str, target: str, source: str | None = None, path: Path = APPROVALS_PATH) -> None:
+def approve(column: str, target: str, source: str | None = None, path: Path = APPROVALS_PATH, schema: dict | None = None) -> None:
     """Approves a columname means the standardfield. Maps exactly the next time"""
-    _decide(column, target, source, path, approved=True)
+    _decide(column, target, source, path, approved=True, schema=schema)
 
 
-def reject(column: str, target: str, source: str | None = None, path: Path = APPROVALS_PATH) -> None:
+def reject(column: str, target: str, source: str | None = None, path: Path = APPROVALS_PATH, schema: dict | None = None) -> None:
     """Rejects a proposal. Same pair is not recommended again, other fields can be recommended"""
-    _decide(column, target, source, path, approved=False)
+    _decide(column, target, source, path, approved=False, schema=schema)
