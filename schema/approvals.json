@@ -1,0 +1,86 @@
+{
+  "country": {
+    "aliases": {
+      "billingcountry": {
+        "approved": true,
+        "column": "Billing Country",
+        "decided_at": "2026-12-25T02:27:53.594467+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      },
+      "shippingcountry": {
+        "approved": true,
+        "column": "Shipping Country",
+        "decided_at": "2026-12-25T02:27:53.587464+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      }
+    }
+  },
+  "product_code": {
+    "aliases": {
+      "lineitemsku": {
+        "approved": true,
+        "column": "Lineitem SKU",
+        "decided_at": "2026-12-25T02:27:53.577764+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      }
+    }
+  },
+  "product_name": {
+    "aliases": {
+      "lineitemname": {
+        "approved": true,
+        "column": "Lineitem name",
+        "decided_at": "2026-12-25T02:27:53.584951+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      },
+      "name": {
+        "approved": true,
+        "column": "Name",
+        "decided_at": "2026-12-25T02:27:53.582953+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      }
+    }
+  },
+  "quantity": {
+    "aliases": {
+      "lineitemquantity": {
+        "approved": true,
+        "column": "Lineitem quantity",
+        "decided_at": "2026-12-25T02:27:53.589467+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      }
+    }
+  },
+  "unit_price": {
+    "aliases": {
+      "lineitemcompareatprice": {
+        "approved": true,
+        "column": "Lineitem compare-at price",
+        "decided_at": "2026-12-25T02:27:53.580949+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      },
+      "lineitemprice": {
+        "approved": true,
+        "column": "Lineitem price",
+        "decided_at": "2026-12-25T02:27:53.592467+00:00",
+        "sources": [
+          "shopify_demo_43024f4d"
+        ]
+      }
+    }
+  }
+}
