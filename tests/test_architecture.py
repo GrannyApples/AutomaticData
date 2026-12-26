@@ -8,7 +8,7 @@ FORBIDDEN = {
     "bronze": ["pipeline.silver", "pipeline.gold"],
     "silver": ["pipeline.gold"],
 }
-SHARED = ["paths.py", "registry.py", "parquet.py", "sqlfiles.py"]
+SHARED = ["paths.py", "registry", "parquet.py", "sqlfiles.py"]
 LAYERS = ["pipeline.bronze", "pipeline.silver", "pipeline.gold"]
 
 
@@ -38,4 +38,11 @@ def test_layers_only_depend_downwards():
 
 
 def test_shared_modules_do_not_depend_on_any_layer():
-    assert not violations([PIPELINE / name for name in SHARED], LAYERS)
+    assert not violations(shared_files(), LAYERS)
+
+def shared_files():
+    for name in SHARED:
+        path = PIPELINE / name
+        yield from (path.rglob("*.py") if path.is_dir() else [path])
+
+assert not violations(list(shared_files()), LAYERS)

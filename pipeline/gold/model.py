@@ -2,7 +2,7 @@ import duckdb
 import pandas as pd
 
 from pipeline.gold.conform import SilverSource, conform_sources
-from pipeline.registry import load_schema
+from pipeline.registry import build_model_schema
 from pipeline.sqlfiles import read_sql
 
 # Run order.  Filename in sql/gold/ is the same as tablename, and every file is a pure SELECT.
@@ -19,7 +19,7 @@ def build_gold_tables(sources: list[SilverSource], schema: dict | None = None):
     No rows are allowed to disappear and no keys are allowed to be missing dimensional rows,
     Otherwise Run is stopped.
     """
-    schema = schema or load_schema()
+    schema = build_model_schema(model) if schema is None else schema
     sources = sorted(sources, key=lambda s: s.name)
     if len({s.name for s in sources}) != len(sources):
         raise ValueError("Two sources have the same name")

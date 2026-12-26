@@ -9,7 +9,7 @@ def test_silver_keeps_everything_and_adds_lineage(make_webshop):
     rows, _ = make_webshop()
     df = pd.DataFrame(rows)
 
-    silver, report = to_silver(df, "webshop", "abc123")
+    silver, report = to_silver(df, "webshop", "abc123", model="sales")
 
     assert len(silver) == len(df) == report["rows_in"] == report["rows_out"]
     assert silver.shape[1] == df.shape[1] + 1                  # alla kolumner kvar + _bronze_row
@@ -26,12 +26,12 @@ def test_approved_mapping_is_applied_in_silver(make_webshop, tmp_path):
     path = tmp_path / "approvals.json"
     df = pd.DataFrame(make_webshop()[0])
 
-    silver, report = to_silver(df, "webshop", "abc123")
+    silver, report = to_silver(df, "webshop", "abc123", model="sales")
     assert "price_each" in report["pending_suggestions"]
     assert "unit_price" not in silver.columns
 
     approve("price_each", "unit_price", source="webshop", path=path)
-    silver, report = to_silver(df, "webshop", "abc123", approvals=load_approvals(path))
+    silver, report = to_silver(df, "webshop", "abc123", model="sales", approvals=load_approvals(path))
 
     assert "unit_price" in silver.columns and "price_each" not in silver.columns
     assert report["from_memory"] == ["price_each"]
@@ -42,7 +42,7 @@ def test_generated_source_runs_the_whole_chain_offline(make_webshop, tmp_path):
     rows, _ = make_webshop()
     store = BronzeStore(tmp_path / "bronze")
 
-    report = build_silver(generated_source("webshop", rows), store, out_dir=tmp_path / "silver")
+    report = build_silver(generated_source("webshop", rows), store, model="sales", out_dir=tmp_path / "silver")
 
     silver = pd.read_parquet(tmp_path / "silver" / "webshop.parquet")
     saved = json.loads((tmp_path / "silver" / "webshop.silver.json").read_text(encoding="utf-8"))
@@ -58,6 +58,7 @@ def test_build_silver_uses_the_schema_it_is_given(make_webshop, tmp_path):
     build_silver(
         generated_source("webshop", rows),
         BronzeStore(tmp_path / "bronze"),
+        model="sales",
         out_dir=tmp_path / "silver",
         schema=schema,
     )
@@ -77,6 +78,7 @@ def test_full_chain_types_every_field_and_reports_quality(make_webshop, tmp_path
     report = build_silver(
         generated_source("webshop", rows),
         BronzeStore(tmp_path / "bronze"),
+        model="sales",
         out_dir=tmp_path / "silver",
         approvals=load_approvals(path),
     )

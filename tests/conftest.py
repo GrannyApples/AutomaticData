@@ -1,5 +1,5 @@
 import pytest
-
+from pipeline.registry import build_model_schema
 from testdata.generate import (
     WEBSHOP_EXTRAS,
     WEBSHOP_PROFILE,
@@ -8,6 +8,9 @@ from testdata.generate import (
     make_source,
 )
 
+@pytest.fixture(scope="session")
+def schema():
+    return build_model_schema("sales")
 
 @pytest.fixture
 def make_webshop():

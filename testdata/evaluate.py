@@ -11,10 +11,13 @@ from pipeline.silver.build import build_silver
 from pipeline.silver.mapping import map_columns
 
 
-def score_mapping(columns: list[str], truth: dict, approvals=None) -> dict:
+def score_mapping(columns: list[str], truth: dict, schema: dict, approvals=None) -> dict:
     """Runs the matcher on a source's columns and compares the results against the ground truth ({column: field or None}).
     - Precision: Of the columns the matcher mapped or suggested, how many were correct.
     - Recall: Of the standard fields present in the source, how many were identified.
+
+    schema decides which fields the matcher may choose from, so the same truth can be scored
+    against different models (or a restricted schema, to reproduce older numbers).
     """
     if set(columns) != set(truth):
         raise ValueError(
@@ -22,7 +25,7 @@ def score_mapping(columns: list[str], truth: dict, approvals=None) -> dict:
             f"missing from ground truth {sorted(set(columns) - set(truth))}, "
             f"missing from source {sorted(set(truth) - set(columns))}"
         )
-    result = map_columns(columns, approvals=approvals)
+    result = map_columns(columns, schema, approvals=approvals)
     exact = dict(result["mapped"])
     suggested = {c: s["target"] for c, s in result["suggested"].items()}
     applied = {**exact, **suggested}
@@ -45,7 +48,7 @@ def score_mapping(columns: list[str], truth: dict, approvals=None) -> dict:
     }
 
 
-def run_chain(source: Source, truth: dict, work_dir: Path) -> dict:
+def run_chain(source: Source, truth: dict, work_dir: Path, model: str) -> dict:
     """
     Runs a source through Bronze and Silver with all correct approvals
     (a perfect reviewer).
@@ -65,7 +68,8 @@ def run_chain(source: Source, truth: dict, work_dir: Path) -> dict:
             approve(column, field, source=source.name, path=approvals_path)
 
     t0 = time.perf_counter()
-    report = build_silver(source, store, out_dir=work_dir / "silver", approvals=load_approvals(approvals_path))
+    report = build_silver(source, store, model=model, out_dir=work_dir / "silver",
+                          approvals=load_approvals(approvals_path))
     t_silver = time.perf_counter() - t0
     silver = pd.read_parquet(work_dir / "silver" / f"{source.name}.parquet")
 

@@ -1,29 +1,263 @@
 settings:
   suggest_threshold: 85
-fields:
-  invoice_id:
+
+# Reusable attribute definitions.
+attributes:
+  id:
     type: id
-    synonyms: [invoice, invoiceno, invoicenumber, orderid]
-  product_code:
-    type: id
-    synonyms: [stockcode, sku, productcode, article, itemcode]
-  product_name:
+    synonyms: [identifier, key]
+
+  name:
     type: text
-    synonyms: [description, productname, itemname, title]
+    synonyms: [name, title]
+
+  email:
+    type: text
+    synonyms: [email, email_address]
+
+  phone:
+    type: text
+    synonyms: [phone, telephone]
+
+  street:
+    type: text
+    synonyms: [street, address_line]
+
+  city:
+    type: text
+    synonyms: [city, town]
+
+  postal_code:
+    type: text
+    synonyms: [zip, postcode]
+
+  country:
+    type: text
+    synonyms: [country, country_name]
+
+  timestamp:
+    type: timestamp
+    synonyms: [date, datetime, created_at]
+
+  amount:
+    type: float
+    synonyms: [amount, value]
+
+  currency:
+    type: text
+    synonyms: [currency, currency_code]
+
   quantity:
     type: int
     positive: true
     synonyms: [qty, units]
-  order_timestamp:
-    type: timestamp
-    synonyms: [invoicedate, orderdate, date, timestamp]
+
   unit_price:
     type: float
     positive: true
-    synonyms: [price, unitprice]
-  customer_id:
-    type: id
-    synonyms: [customerid, custid]
-  country:
-    type: text
-    synonyms: [countrycode]
+    synonyms: [unit_price, price]
+
+
+# Reusable compositions.
+attribute_groups:
+  address:
+    street: street
+    city: city
+    postal_code: postal_code
+    country: country
+
+  contact:
+    email: email
+    phone: phone
+
+  financial:
+    amount: amount
+    currency: currency
+
+
+# Entities describe business objects.
+entities:
+  person:
+    attributes:
+      id: id
+      name: name
+    includes:
+      - contact
+      - address
+
+  customer:
+    extends: person
+    attributes:
+      loyalty_id: id
+
+  employee:
+    extends: person
+    attributes:
+      employee_id: id
+
+  company:
+    attributes:
+      id: id
+      name: name
+    includes:
+      - contact
+      - address
+
+  product:
+    attributes:
+      id: id
+      name: name
+      unit_price: unit_price
+
+  order:
+    attributes:
+      id: id
+      timestamp: timestamp
+
+  payment:
+    attributes:
+      id: id
+      timestamp: timestamp
+    includes:
+      - financial
+
+
+# Model definitions describe how entities relate
+# and what the fact table represents.
+models:
+  sales:
+    entities:
+      - customer
+      - product
+      - order
+
+    # Fields owned by this model. Gold SQL reads these names.
+    fields:
+      invoice_id:
+        type: id
+        synonyms: [invoice, invoiceno, invoicenumber, orderid]
+
+      product_code:
+        type: id
+        synonyms: [stockcode, sku, productcode, article, itemcode]
+
+      product_name:
+        type: text
+        synonyms: [description, productname, itemname, title]
+
+      quantity:
+        type: int
+        positive: true
+        synonyms: [qty, units]
+
+      order_timestamp:
+        type: timestamp
+        synonyms: [invoicedate, orderdate, date, timestamp]
+
+      unit_price:
+        type: float
+        positive: true
+        synonyms: [price, unitprice]
+
+      customer_id:
+        type: id
+        synonyms: [customerid, custid]
+
+      country:
+        type: text
+        synonyms: [countrycode]
+
+    facts:
+      order_line:
+        fields:
+          order_line_quantity:
+            type: int
+            positive: true
+          order_line_unit_price:
+            type: float
+            positive: true
+
+        grain:
+          - order_id
+          - product_id
+
+        measures:
+          - order_line_quantity
+          - order_line_unit_price
+
+    relationships:
+      - from: order
+        to: customer
+        type: many_to_one
+
+      - from: order_line
+        to: product
+        type: many_to_one
+    gold:
+      sql_dir: .
+      tables:
+        - dim_date
+        - dim_product
+        - dim_customer
+        - dim_country
+        - fact_order_line
+
+      fact_table: fact_order_line
+
+      unknown_keys:
+        date_key: dim_date
+        product_key: dim_product
+        customer_key: dim_customer
+        country_key: dim_country
+
+      checks:
+        - orphan_keys
+
+      preserve_rows: true
+
+  finance:
+    entities:
+      - company
+      - person
+
+    facts:
+      transaction:
+        fields:
+          transaction_id:
+            type: id
+          transaction_amount:
+            type: float
+          transaction_currency:
+            type: text
+
+        grain:
+          - transaction_id
+
+        measures:
+          - transaction_amount
+
+    relationships: []
+
+  payments:
+    entities:
+      - customer
+      - payment
+
+    facts:
+      payment:
+        fields:
+          payment_amount:
+            type: float
+          payment_currency:
+            type: text
+
+        grain:
+          - payment_id
+
+        measures:
+          - payment_amount
+
+    relationships:
+      - from: payment
+        to: customer
+        type: many_to_one

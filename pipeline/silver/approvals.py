@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from pipeline.paths import SCHEMA_DIR
 
-from pipeline.registry import load_schema, norm_name
+from pipeline.registry.load import norm_name
 
 APPROVALS_PATH = SCHEMA_DIR / "approvals.json"
 
@@ -29,9 +29,8 @@ def _save(approvals: dict, path: Path) -> None:
 
 
 def _decide(column: str, target: str, source, path: Path, approved: bool, schema: dict | None = None) -> None:
-    schema = load_schema() if schema is None else schema
 
-    if target not in schema:
+    if schema is not None and target not in schema:
         raise ValueError(f"'{target}' does not exist in standardschema")
     key = norm_name(column)
     if not key:

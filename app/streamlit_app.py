@@ -9,7 +9,7 @@ import streamlit as st
 from pipeline.bronze.build import build_bronze
 from pipeline.bronze.sources import upload_source
 from pipeline.bronze.store import BronzeStore
-from pipeline.registry import load_schema
+from pipeline.registry import available_models, build_model_schema
 from pipeline.silver.approvals import load_approvals
 from pipeline.silver.build import build_silver
 from pipeline.silver.mapping import map_columns
@@ -23,14 +23,15 @@ def show_upload(filename: str, raw: bytes) -> None:
     df = pd.read_parquet(io.BytesIO(parquet))
 
     info = store.convert_info(source.name)
-
+    model = st.selectbox("Modell", available_models())
+    schema = build_model_schema(model)
     st.caption(f"Källa {source.name}: {info['rows_out']} rader, {len(info['columns'])} kolumner")
     if info["cast_to_str"]:
         st.caption("Blandade typer som lagrades som text: " + ", ".join(info["cast_to_str"]))
     if "flash" in st.session_state:
         st.success(st.session_state.pop("flash"))
 
-    result = map_columns(info["columns"], approvals=load_approvals())
+    result = map_columns(list(df.columns), schema=schema, approvals=approvals)
     exact, todo = review_table(info["columns"], result, df)
 
     st.subheader("Mappade säkert")
@@ -46,10 +47,10 @@ def show_upload(filename: str, raw: bytes) -> None:
             todo, hide_index=True, key=f"review_{source.name}",
             disabled=["column", "example", "status", "suggestion", "score"],
             column_config={"decision": st.column_config.SelectboxColumn(
-                "decision", options=[LEAVE, REJECT, *load_schema()], required=True)},
+                "decision", options=[LEAVE, REJECT, *sorted(schema)], required=True)},
         )
         if st.button("Spara beslut"):
-            approved, rejected = apply_review(edited, source.name)
+            approved, rejected = apply_review(edited, source.name, schema=schema)
             st.session_state["flash"] = f"{approved} godkända, {rejected} avvisade"
             st.rerun()
 
