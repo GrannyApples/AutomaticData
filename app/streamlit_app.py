@@ -14,12 +14,14 @@ from pipeline.silver.approvals import load_approvals
 from pipeline.silver.build import build_silver
 from pipeline.silver.mapping import map_columns
 from pipeline.silver.review import LEAVE, REJECT, apply_review, review_table
-
+import io
 
 def show_upload(filename: str, raw: bytes) -> None:
     source = upload_source(filename, raw)
     store = BronzeStore()
-    build_bronze(source, store)
+    parquet, meta = build_bronze(source, store)
+    df = pd.read_parquet(io.BytesIO(parquet))
+
     info = store.convert_info(source.name)
 
     st.caption(f"Källa {source.name}: {info['rows_out']} rader, {len(info['columns'])} kolumner")
@@ -29,7 +31,7 @@ def show_upload(filename: str, raw: bytes) -> None:
         st.success(st.session_state.pop("flash"))
 
     result = map_columns(info["columns"], approvals=load_approvals())
-    exact, todo = review_table(info["columns"], result)
+    exact, todo = review_table(info["columns"], result, df)
 
     st.subheader("Mappade säkert")
     st.dataframe(exact, hide_index=True)
@@ -42,7 +44,7 @@ def show_upload(filename: str, raw: bytes) -> None:
                    "eller (lämna) för att vänta.")
         edited = st.data_editor(
             todo, hide_index=True, key=f"review_{source.name}",
-            disabled=["column", "status", "suggestion", "score"],
+            disabled=["column", "example", "status", "suggestion", "score"],
             column_config={"decision": st.column_config.SelectboxColumn(
                 "decision", options=[LEAVE, REJECT, *load_schema()], required=True)},
         )

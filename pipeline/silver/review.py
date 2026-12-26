@@ -4,22 +4,66 @@ from pipeline.silver.approvals import APPROVALS_PATH, reject, approve
 
 LEAVE = "(lämna)"
 REJECT = "(avvisa)"
-COLUMNS = ["column", "status", "suggestion", "score", "decision"]
+COLUMNS = ["column", "example", "status", "suggestion", "score", "decision"]
 
-def review_table(columns: list[str], result: dict):
+
+def get_example(series: pd.Series) -> str:
+    values = series.dropna()
+
+    if values.empty:
+        return ""
+
+    return str(values.iloc[0])
+
+
+def review_table(columns: list[str], result: dict, df: pd.DataFrame):
     """Splits column for review"""
-    exact = pd.DataFrame([{"column": c, "field":f} for c, f in result["mapped"].items()], columns=["column", "field"])
+    exact = pd.DataFrame(
+        [
+            {"column": c, "field":f}
+            for c, f in result["mapped"].items()
+        ],
+        columns=["column", "field"]
+    )
+
     rows= []
+
     for col in columns:
         if col in result["mapped"]:
             continue
+
+        example = get_example(df[col])
+
         if col in result["suggested"]:
             s = result["suggested"][col]
-            rows.append([col, "suggested",s["target"], s["score"], LEAVE])
+            rows.append(
+                [
+                    col,
+                    example,
+                    "suggested",
+                    s["target"],
+                    s["score"],
+                    LEAVE
+                ])
+
         elif col in result["ambiguous"]:
-            rows.append([col, "ambiguous", ", ".join(result["ambiguous"][col]), None, LEAVE])
+            rows.append([
+                col,
+                example,
+                "ambiguous",
+                ", ".join(result["ambiguous"][col]),
+                None,
+                LEAVE
+            ])
         else:
-            rows.append([col, "unknown", "", None, LEAVE])
+            rows.append([
+                col,
+                example,
+                "unknown",
+                "",
+                None,
+                LEAVE
+            ])
 
     return exact, pd.DataFrame(rows, columns=COLUMNS)
 
